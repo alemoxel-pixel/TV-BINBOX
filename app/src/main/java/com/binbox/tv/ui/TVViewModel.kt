@@ -342,7 +342,6 @@ class TVViewModel(app: Application) : AndroidViewModel(app) {
     /** Back to the list: the row of the channel that was watched takes focus. */
     fun backToList() {
         screen.value = Screen.Channels
-        playback.setMuted(true)
         pendingRowFocus = focused.value?.id
         menuChannel.value = null
         carriedId.value = null

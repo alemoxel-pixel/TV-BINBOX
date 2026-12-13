@@ -8,10 +8,14 @@ package com.binbox.tv.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +46,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,8 +100,15 @@ private val FocusSubText = Color(0xFFB4B4B8)
 internal val CarriedPlate = Color(0xFF262629)
 
 /** Left columns (categories, settings sections): blue bar on the left edge. */
+/** Left columns (categories, settings sections): blue bar on the left edge. */
 internal fun Modifier.focusAccent(visible: Boolean): Modifier = drawBehind {
     if (visible) drawRect(HeartColor, size = Size(4.dp.toPx(), size.height))
+}
+
+/** Focus scrolls land at once; the default animated scroll looked like jerks on the TV's slow CPU. */
+private val SnapBringIntoView = object : BringIntoViewSpec {
+    override val scrollAnimationSpec: AnimationSpec<Float>
+        get() = snap()
 }
 
 @Composable
@@ -167,13 +179,12 @@ fun ChannelsScreen(vm: TVViewModel) {
         }
     }
 
-    // Preview: play the focused channel after a short pause, muted, so fast scrolling never opens a stream.
+    // Preview with sound: play the focused channel after a short pause, so fast scrolling never opens a stream.
     LaunchedEffect(focused?.id, settings.previewEnabled) {
         val channel = focused ?: return@LaunchedEffect
         if (!settings.previewEnabled) return@LaunchedEffect
-        delay(600)
+        delay(800)
         if (vm.screen.value == Screen.Channels && vm.playback.currentUrl != channel.url) {
-            vm.playback.setMuted(true)
             vm.playback.play(channel.url)
         }
     }
@@ -283,6 +294,7 @@ fun ChannelsScreen(vm: TVViewModel) {
                 Header(selected, status, epgStatus, vm)
                 Row(Modifier.weight(1f)) {
                     // The list stays mounted even while empty, so focus never falls through.
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides SnapBringIntoView) {
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         LazyColumn(
                             state = listState,
@@ -319,6 +331,7 @@ fun ChannelsScreen(vm: TVViewModel) {
                                 modifier = Modifier.align(Alignment.Center),
                             )
                         }
+                    }
                     }
                     SidePanel(vm, focused, minuteTick, settings.previewEnabled, carriedId != null)
                 }
