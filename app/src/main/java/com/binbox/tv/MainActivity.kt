@@ -40,8 +40,12 @@ class MainActivity : ComponentActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var centerLongFired = false
+
+    /** After a long press, the key release must not click whatever took focus (the menu's first item). */
+    private var centerIgnoreUntilUp = false
     private val centerLongPress = Runnable {
         centerLongFired = true
+        centerIgnoreUntilUp = true
         vm.focused.value?.let { vm.onRowLongPress(it) }
     }
 
@@ -52,6 +56,13 @@ class MainActivity : ComponentActivity() {
      * While a favourite is being moved: up/down move it, OK or back drop it, other keys are swallowed.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER && centerIgnoreUntilUp) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                centerIgnoreUntilUp = false
+                centerLongFired = false
+            }
+            return true
+        }
         if (vm.screen.value == Screen.Channels && vm.carriedId.value != null) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -72,16 +83,19 @@ class MainActivity : ComponentActivity() {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_CENTER -> {
                     if (event.action == KeyEvent.ACTION_DOWN) {
-                        if (event.flags and KeyEvent.FLAG_LONG_PRESS != 0) {
+                        if (centerLongFired) {
+                            // repeats while the key is still held after the long press already fired
+                        } else if (event.flags and KeyEvent.FLAG_LONG_PRESS != 0 || event.repeatCount > 0) {
+                            // The remote repeats the key while it is held: the first repeat is the long press.
                             handler.removeCallbacks(centerLongPress)
-                            if (!centerLongFired) centerLongPress.run()
-                        } else if (event.repeatCount == 0) {
-                            centerLongFired = false
-                            handler.postDelayed(centerLongPress, 500)
+                            centerLongPress.run()
+                        } else {
+                            handler.postDelayed(centerLongPress, 550)
                         }
                     } else if (event.action == KeyEvent.ACTION_UP) {
                         handler.removeCallbacks(centerLongPress)
                         if (!centerLongFired) vm.focused.value?.let { vm.open(it) }
+                        centerLongFired = false
                     }
                     return true
                 }

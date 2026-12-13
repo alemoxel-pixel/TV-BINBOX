@@ -22,8 +22,8 @@ android {
         applicationId = "com.binbox.tv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
         // Releases are published on GitHub; the in-app updater reads them.
         buildConfigField("String", "GITHUB_REPO", "\"alemoxel-pixel/TV-BINBOX\"")
     }

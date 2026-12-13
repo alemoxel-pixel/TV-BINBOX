@@ -484,7 +484,7 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         modifier = Modifier
             .fillMaxWidth(0.7f)
             .background(if (focused) FocusPlate else Color.Transparent, RoundedCornerShape(6.dp))
-            .focusAccent(focused)
+            .focusOutline(focused)
             .onFocusChanged { focused = it.hasFocus }
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
     ) {
