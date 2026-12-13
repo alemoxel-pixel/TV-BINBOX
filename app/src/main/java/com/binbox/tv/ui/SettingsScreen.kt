@@ -101,8 +101,8 @@ private fun stamp(millis: Long): String =
 
 /** Input fields: quiet grey outline that turns blue on focus, softly rounded corners. */
 private val FieldShape = RoundedCornerShape(10.dp)
-private val QuietBorder = Color(0xFF3A3A40)
-private val ChipFill = Color(0xFF141417)
+private val QuietBorder = Color(0xFF2A2A2D)
+private val ChipFill = Color(0xFF0A0A0B)
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
@@ -484,7 +484,6 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         modifier = Modifier
             .fillMaxWidth(0.7f)
             .background(if (focused) FocusPlate else Color.Transparent, RoundedCornerShape(6.dp))
-            .focusOutline(focused)
             .onFocusChanged { focused = it.hasFocus }
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange),
     ) {

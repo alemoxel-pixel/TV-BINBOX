@@ -57,10 +57,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -87,29 +85,18 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 internal val HeartColor = Color(0xFF3B82F6)
-internal val GroupsPaneColor = Color(0xFF09090B)
+internal val GroupsPaneColor = Color(0xFF050506)
 
-/** Focus = dark grey plate + white bold text + blue bar on the left. Visible from afar, no glare. */
-internal val FocusPlate = Color(0xFF2A2A30)
-private val FocusSubText = Color(0xFFC9C9CE)
+/** Focus = a slightly lighter grey plate + white bold text. No outline, no bar (except the side columns). */
+internal val FocusPlate = Color(0xFF1A1A1C)
+private val FocusSubText = Color(0xFFB4B4B8)
 
-/** The favourite being moved in "Порядок" mode. */
-internal val CarriedPlate = Color(0xFF1E3A6B)
+/** The favourite being moved: lighter still, greyscale like everything else. */
+internal val CarriedPlate = Color(0xFF262629)
 
 /** Left columns (categories, settings sections): blue bar on the left edge. */
 internal fun Modifier.focusAccent(visible: Boolean): Modifier = drawBehind {
     if (visible) drawRect(HeartColor, size = Size(4.dp.toPx(), size.height))
-}
-
-/** Everything else: a thin blue outline around the plate, no bar. */
-internal fun Modifier.focusOutline(visible: Boolean): Modifier = drawBehind {
-    if (visible) {
-        drawRoundRect(
-            color = HeartColor,
-            cornerRadius = CornerRadius(6.dp.toPx()),
-            style = Stroke(width = 1.5.dp.toPx()),
-        )
-    }
 }
 
 @Composable
@@ -399,7 +386,6 @@ private fun HeaderAction(label: String, icon: ImageVector, onClick: () -> Unit) 
         modifier = Modifier
             .padding(start = 4.dp)
             .background(if (focused) FocusPlate else Color.Transparent, RoundedCornerShape(4.dp))
-            .focusOutline(focused)
             .onFocusChanged { focused = it.isFocused }
             .combinedClickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -460,7 +446,6 @@ private fun ChannelRow(
             .fillMaxWidth()
             .height(56.dp)
             .background(background, RoundedCornerShape(6.dp))
-            .focusOutline(focused || carried)
             .onFocusChanged {
                 focused = it.isFocused
                 vm.listHasFocus.value = it.isFocused
@@ -622,8 +607,7 @@ private fun MenuRow(icon: ImageVector, label: String, requester: FocusRequester?
         verticalAlignment = Alignment.CenterVertically,
         modifier = (if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .fillMaxWidth()
-            .background(if (focused) CarriedPlate else Color.Transparent, RoundedCornerShape(8.dp))
-            .focusOutline(focused)
+            .background(if (focused) FocusPlate else Color.Transparent, RoundedCornerShape(8.dp))
             .onFocusChanged { focused = it.isFocused }
             .combinedClickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
