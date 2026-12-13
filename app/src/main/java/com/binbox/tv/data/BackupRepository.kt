@@ -77,8 +77,7 @@ class BackupRepository(
     suspend fun import(): Imported = withContext(Dispatchers.IO) {
         val source = when {
             file.exists() -> file
-            fallback?.exists() == true -> fallback
-            else -> throw MissingFile(file.absolutePath)
+            else -> fallback?.takeIf { it.exists() } ?: throw MissingFile(file.absolutePath)
         }
         val root = JSONObject(source.readText())
         val j = root.optJSONObject("settings") ?: throw IOException("settings missing")
