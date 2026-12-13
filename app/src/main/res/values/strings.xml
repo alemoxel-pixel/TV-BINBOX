@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV BINBOX</string>
+
+    <string name="group_default">Без группы</string>
+    <string name="group_favorites">Избранное</string>
+    <string name="group_all">Все каналы</string>
+    <string name="action_settings">Настройки</string>
+
+    <string name="hint_ok">OK — смотреть</string>
+    <string name="hint_long_ok">удержание OK — избранное</string>
+    <string name="hint_groups">влево — категории</string>
+    <string name="action_reorder">Порядок</string>
+    <string name="action_reorder_done">Готово</string>
+    <string name="hint_reorder_pick">OK — взять или поставить</string>
+    <string name="hint_reorder_move">вверх/вниз — переместить</string>
+    <string name="hint_reorder_back">назад — выйти из режима</string>
+
+    <string name="favorites_added">Добавлено в избранное</string>
+    <string name="favorites_removed">Удалено из избранного</string>
+
+    <string name="status_loading_playlist">Загрузка плейлиста…</string>
+    <string name="status_playlist_loaded">Каналов в плейлисте: %1$d</string>
+    <string name="status_loading_epg">Загрузка программы…</string>
+    <string name="status_epg_loaded">Программа загружена: %1$d передач</string>
+
+    <string name="status_connecting">Подключение</string>
+    <string name="status_reconnecting">Переподключение, попытка %1$d</string>
+    <string name="status_error_network">Нет связи с сервером</string>
+    <string name="status_error_timeout">Время ожидания истекло</string>
+    <string name="status_error">Ошибка воспроизведения</string>
+    <string name="status_ended">Передача завершена</string>
+
+    <string name="list_empty">Нет каналов. Добавьте плейлист в настройках.</string>
+    <string name="list_empty_group">В этой группе нет каналов</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_source">Источник каналов</string>
+    <string name="settings_source_type">Источник каналов</string>
+    <string name="settings_source_m3u">Плейлист M3U</string>
+    <string name="settings_source_xtream">Xtream Codes</string>
+    <string name="settings_playlist_url">Адрес плейлиста M3U</string>
+    <string name="settings_xtream_server">Сервер</string>
+    <string name="settings_xtream_user">Имя пользователя</string>
+    <string name="settings_xtream_password">Пароль</string>
+    <string name="settings_epg_url">Адрес программы XMLTV (необязательно)</string>
+    <string name="settings_save">Сохранить</string>
+    <string name="settings_back">Назад</string>
+
+    <string name="settings_section_update">Обновление ТВ</string>
+    <string name="settings_update_now_playlist">Обновить плейлист сейчас</string>
+    <string name="settings_update_now_epg">Обновить программу сейчас</string>
+    <string name="settings_updated_at">Плейлист: %1$s  ·  Программа: %2$s</string>
+    <string name="settings_auto_playlist">Автообновление плейлиста</string>
+    <string name="settings_auto_epg">Автообновление программы</string>
+    <string name="interval_off">Выкл</string>
+    <string name="interval_2h">Каждые 2 часа</string>
+    <string name="interval_6h">Каждые 6 часов</string>
+    <string name="interval_24h">Раз в сутки</string>
+
+    <string name="settings_section_playback">Просмотр и запуск</string>
+    <string name="settings_preview">Предпросмотр при фокусе на канале</string>
+    <string name="settings_start_last">При запуске открывать последний канал</string>
+    <string name="settings_autostart_boot">Запускать при включении телевизора</string>
+
+    <string name="settings_section_clock">Часы на экране</string>
+    <string name="settings_clock">Показывать часы в полном экране</string>
+    <string name="settings_clock_corner">Угол</string>
+    <string name="settings_clock_size">Размер</string>
+    <string name="clock_top_left">Слева сверху</string>
+    <string name="clock_top_right">Справа сверху</string>
+    <string name="clock_bottom_left">Слева снизу</string>
+    <string name="clock_bottom_right">Справа снизу</string>
+    <string name="clock_small">Маленький</string>
+    <string name="clock_medium">Средний</string>
+    <string name="clock_large">Крупный</string>
+
+    <string name="settings_section_app">Обновление приложения</string>
+    <string name="update_current">Текущая версия: %1$s</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_checking">Проверка…</string>
+    <string name="update_uptodate">Установлена последняя версия</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_download">Загрузить</string>
+    <string name="update_downloading">Загрузка: %1$d%%</string>
+    <string name="update_install">Установить</string>
+    <string name="update_no_asset">В релизе нет APK</string>
+    <string name="update_hint">При первой установке система попросит разрешить TV BINBOX установку из неизвестных источников.</string>
+
+    <string name="epg_none">Нет данных о программе</string>
+    <string name="epg_next">Далее: %1$s</string>
+    <string name="epg_upcoming">Далее</string>
+</resources>

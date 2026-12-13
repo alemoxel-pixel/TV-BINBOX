@@ -1,0 +1,12 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+local.properties
+*.iml
+.idea/
+
+# Signing key and personal notes never leave this laptop
+keystore/
+notes/
+CLAUDE.md
