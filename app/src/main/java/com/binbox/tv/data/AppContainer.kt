@@ -11,4 +11,5 @@ class AppContainer(context: Context, val http: OkHttpClient) {
     val settings = SettingsRepository(appContext)
     val playlist = PlaylistRepository(http, db, XtreamClient(http))
     val epg = EpgRepository(http, db)
+    val backup = BackupRepository(appContext, settings, db, playlist)
 }

@@ -87,6 +87,15 @@
     <string name="update_no_asset">В релизе нет APK</string>
     <string name="update_hint">При первой установке система попросит разрешить TV BINBOX установку из неизвестных источников.</string>
 
+    <string name="settings_section_backup">Резервная копия</string>
+    <string name="backup_export">Экспорт в Download</string>
+    <string name="backup_import">Импорт из Download</string>
+    <string name="backup_path">Файл: %1$s</string>
+    <string name="backup_exported">Сохранено: %1$s</string>
+    <string name="backup_imported">Импортировано: избранное %1$d, каналов %2$d</string>
+    <string name="backup_missing">Файл не найден: %1$s</string>
+    <string name="backup_hint">Экспорт сохраняет настройки, источник каналов и избранное с порядком. Импорт заменяет их содержимым файла и заново загружает плейлист.</string>
+
     <string name="epg_none">Нет данных о программе</string>
     <string name="epg_next">Далее: %1$s</string>
     <string name="epg_upcoming">Далее</string>

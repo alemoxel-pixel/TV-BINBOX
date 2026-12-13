@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.binbox.tv.R
 import com.binbox.tv.TVApp
 import com.binbox.tv.data.AppUpdater
+import com.binbox.tv.data.BackupRepository
 import com.binbox.tv.data.Channel
 import com.binbox.tv.data.LoadStatus
 import com.binbox.tv.data.NowNext
@@ -213,6 +214,39 @@ class TVViewModel(app: Application) : AndroidViewModel(app) {
     fun installUpdate() {
         val ready = updater.state.value as? AppUpdater.State.Ready ?: return
         updater.install(ready.file)
+    }
+
+    sealed class BackupState {
+        data object Idle : BackupState()
+        data class Exported(val path: String) : BackupState()
+        data class Imported(val favorites: Int, val channels: Int) : BackupState()
+        data class Failed(val missing: Boolean, val message: String) : BackupState()
+    }
+
+    val backupState = MutableStateFlow<BackupState>(BackupState.Idle)
+
+    fun exportBackup() {
+        viewModelScope.launch {
+            backupState.value = try {
+                BackupState.Exported(container.backup.export().absolutePath)
+            } catch (e: Exception) {
+                BackupState.Failed(missing = false, message = e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun importBackup() {
+        viewModelScope.launch {
+            backupState.value = try {
+                val result = container.backup.import()
+                refreshEpgNow()
+                BackupState.Imported(result.favorites, result.channels)
+            } catch (e: BackupRepository.MissingFile) {
+                BackupState.Failed(missing = true, message = e.message.orEmpty())
+            } catch (e: Exception) {
+                BackupState.Failed(missing = false, message = e.message ?: e.javaClass.simpleName)
+            }
+        }
     }
 
     fun focus(channel: Channel?) {

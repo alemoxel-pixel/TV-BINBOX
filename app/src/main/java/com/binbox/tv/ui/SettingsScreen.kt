@@ -5,7 +5,11 @@
 
 package com.binbox.tv.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -31,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -65,6 +70,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +78,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binbox.tv.BuildConfig
 import com.binbox.tv.R
@@ -111,6 +118,7 @@ private enum class Section(val titleRes: Int, val icon: ImageVector) {
     UPDATE(R.string.settings_section_update, Icons.Filled.Refresh),
     PLAYBACK(R.string.settings_section_playback, Icons.Filled.PlayArrow),
     CLOCK(R.string.settings_section_clock, Icons.Filled.Schedule),
+    BACKUP(R.string.settings_section_backup, Icons.Filled.Backup),
     APP(R.string.settings_section_app, Icons.Filled.SystemUpdate),
 }
 
@@ -119,6 +127,7 @@ fun SettingsScreen(vm: TVViewModel) {
     val saved by vm.settings.collectAsStateWithLifecycle()
     val playlistStatus by vm.playlistStatus.collectAsStateWithLifecycle()
     val epgStatus by vm.epgStatus.collectAsStateWithLifecycle()
+    val backup by vm.backupState.collectAsStateWithLifecycle()
 
     var type by remember(saved) { mutableStateOf(saved.sourceType) }
     var playlistUrl by remember(saved) { mutableStateOf(saved.playlistUrl) }
@@ -167,9 +176,9 @@ fun SettingsScreen(vm: TVViewModel) {
                 .fillMaxHeight()
                 .background(GroupsPaneColor)
                 .padding(top = 32.dp)
+                .onFocusChanged { sectionsHasFocus = it.hasFocus }
                 .focusRequester(sectionsFocus)
                 .focusRestorer()
-                .onFocusChanged { sectionsHasFocus = it.hasFocus }
                 .onPreviewKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) {
                         contentFocus.requestFocus()
@@ -199,9 +208,9 @@ fun SettingsScreen(vm: TVViewModel) {
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
+                .onFocusChanged { contentHasFocus = it.hasFocus }
                 .focusRequester(contentFocus)
                 .focusRestorer()
-                .onFocusChanged { contentHasFocus = it.hasFocus }
                 .padding(32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -253,6 +262,37 @@ fun SettingsScreen(vm: TVViewModel) {
                     ToggleRow(stringResource(R.string.settings_preview), preview) { preview = it }
                     ToggleRow(stringResource(R.string.settings_start_last), startLast) { startLast = it }
                     ToggleRow(stringResource(R.string.settings_autostart_boot), autostartBoot) { autostartBoot = it }
+                }
+
+                Section.BACKUP -> {
+                    val context = LocalContext.current
+                    var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
+                    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        if (granted) afterPermission?.invoke()
+                    }
+                    fun withStoragePermission(action: () -> Unit) {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                            action()
+                        } else {
+                            afterPermission = action
+                            permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        }
+                    }
+                    Text(stringResource(R.string.backup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.backup_path, "Download/TV-BINBOX/backup.json"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FocusButton(stringResource(R.string.backup_export)) { withStoragePermission { vm.exportBackup() } }
+                        FocusButton(stringResource(R.string.backup_import)) { withStoragePermission { vm.importBackup() } }
+                    }
+                    when (val b = backup) {
+                        TVViewModel.BackupState.Idle -> Unit
+                        is TVViewModel.BackupState.Exported -> Text(stringResource(R.string.backup_exported, b.path), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        is TVViewModel.BackupState.Imported -> Text(stringResource(R.string.backup_imported, b.favorites, b.channels), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        is TVViewModel.BackupState.Failed -> Text(
+                            text = if (b.missing) stringResource(R.string.backup_missing, b.message) else b.message,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
 
                 Section.APP -> {

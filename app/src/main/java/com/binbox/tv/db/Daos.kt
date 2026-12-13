@@ -29,6 +29,9 @@ interface ChannelDao {
     @Query("UPDATE channels SET fav_order = :order WHERE id = :id")
     suspend fun setFavoriteOrder(id: String, order: Int)
 
+    @Query("UPDATE channels SET favorite = 0, fav_order = 0 WHERE favorite = 1")
+    suspend fun clearFavorites()
+
     @Query("DELETE FROM channels")
     suspend fun deleteAll()
 
