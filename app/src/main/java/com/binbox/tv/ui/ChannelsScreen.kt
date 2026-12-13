@@ -30,12 +30,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.HeartBroken
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,7 +110,7 @@ fun ChannelsScreen(vm: TVViewModel) {
     val snackbar by vm.snackbar.collectAsStateWithLifecycle()
     val groupsOpen by vm.groupsOpen.collectAsStateWithLifecycle()
     val groupsFocusTicket by vm.groupsFocusTicket.collectAsStateWithLifecycle()
-    val reorderMode by vm.reorderMode.collectAsStateWithLifecycle()
+    val menuChannel by vm.menuChannel.collectAsStateWithLifecycle()
     val carriedId by vm.carriedId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
@@ -195,9 +195,10 @@ fun ChannelsScreen(vm: TVViewModel) {
         }
     }
 
-    BackHandler(enabled = reorderMode || groupsOpen || selected != Groups.ALL) {
+    BackHandler(enabled = menuChannel != null || carriedId != null || groupsOpen || selected != Groups.ALL) {
         when {
-            reorderMode -> vm.exitReorderMode()
+            menuChannel != null -> vm.dismissMenu()
+            carriedId != null -> vm.dropCarried()
             groupsOpen -> {
                 vm.closeGroups()
                 focusFirstRow()
@@ -278,7 +279,7 @@ fun ChannelsScreen(vm: TVViewModel) {
             }
 
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Header(selected, status, epgStatus, reorderMode, vm)
+                Header(selected, status, epgStatus, vm)
                 Row(Modifier.weight(1f)) {
                     // The list stays mounted even while empty, so focus never falls through.
                     Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -318,10 +319,12 @@ fun ChannelsScreen(vm: TVViewModel) {
                             )
                         }
                     }
-                    SidePanel(vm, focused, minuteTick, settings.previewEnabled, reorderMode)
+                    SidePanel(vm, focused, minuteTick, settings.previewEnabled, carriedId != null)
                 }
             }
         }
+
+        menuChannel?.let { ChannelMenu(it, vm) }
 
         snackbar?.let { resId ->
             LaunchedEffect(resId) {
@@ -347,7 +350,7 @@ internal fun focusedStyle(focused: Boolean): TextStyle =
     if (focused) MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.bodyLarge
 
 @Composable
-private fun Header(selected: String, status: LoadStatus, epgStatus: LoadStatus, reorderMode: Boolean, vm: TVViewModel) {
+private fun Header(selected: String, status: LoadStatus, epgStatus: LoadStatus, vm: TVViewModel) {
     val title = when {
         selected == Groups.ALL -> stringResource(R.string.group_all)
         selected == Groups.FAVORITES -> stringResource(R.string.group_favorites)
@@ -367,13 +370,6 @@ private fun Header(selected: String, status: LoadStatus, epgStatus: LoadStatus, 
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(end = 20.dp),
             )
-        }
-        if (selected == Groups.FAVORITES) {
-            if (reorderMode) {
-                HeaderAction(stringResource(R.string.action_reorder_done), Icons.Filled.Check) { vm.exitReorderMode() }
-            } else {
-                HeaderAction(stringResource(R.string.action_reorder), Icons.Filled.Create) { vm.toggleReorderMode() }
-            }
         }
         HeaderAction(stringResource(R.string.action_settings), Icons.Filled.Settings) { vm.screen.value = Screen.Settings }
     }
@@ -513,7 +509,7 @@ private fun Logo(channel: Channel, color: Color) {
 }
 
 @Composable
-private fun SidePanel(vm: TVViewModel, focused: Channel?, tick: Long, previewEnabled: Boolean, reorderMode: Boolean) {
+private fun SidePanel(vm: TVViewModel, focused: Channel?, tick: Long, previewEnabled: Boolean, carrying: Boolean) {
     val nowNext = rememberNowNext(vm, focused, tick)
     Column(Modifier.width(380.dp).fillMaxHeight().padding(16.dp)) {
         if (previewEnabled) {
@@ -523,7 +519,7 @@ private fun SidePanel(vm: TVViewModel, focused: Channel?, tick: Long, previewEna
         // No channel name here: the focused row in the list already says it.
         NowNextView(nowNext, tick)
         Spacer(Modifier.weight(1f))
-        Hints(reorderMode)
+        Hints(carrying)
     }
 }
 
@@ -571,10 +567,63 @@ private fun NowNextView(nowNext: NowNext?, tick: Long) {
     }
 }
 
+/** Long-press menu on a favourite: focus lands on the first item, back closes it. */
 @Composable
-private fun Hints(reorderMode: Boolean) {
-    val ids = if (reorderMode) {
-        listOf(R.string.hint_reorder_pick, R.string.hint_reorder_move, R.string.hint_reorder_back)
+private fun ChannelMenu(channel: Channel, vm: TVViewModel) {
+    val firstFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(10) {
+            delay(100)
+            try {
+                firstFocus.requestFocus()
+                return@LaunchedEffect
+            } catch (e: IllegalStateException) {
+                // not composed yet
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xB3000000))) {
+        Column(
+            Modifier.align(Alignment.Center).width(440.dp).background(FocusPlate, RoundedCornerShape(12.dp)).padding(20.dp),
+        ) {
+            Text(
+                text = channel.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(14.dp))
+            MenuRow(Icons.Filled.SwapVert, stringResource(R.string.menu_reorder), firstFocus) { vm.startMoving(channel) }
+            MenuRow(Icons.Filled.HeartBroken, stringResource(R.string.menu_remove_favorite), null) { vm.removeFromFavorites(channel) }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, label: String, requester: FocusRequester?, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val tint = if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = (if (requester != null) Modifier.focusRequester(requester) else Modifier)
+            .fillMaxWidth()
+            .background(if (focused) CarriedPlate else Color.Transparent, RoundedCornerShape(8.dp))
+            .focusAccent(focused)
+            .onFocusChanged { focused = it.isFocused }
+            .combinedClickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(label, color = tint, style = focusedStyle(focused))
+    }
+}
+
+@Composable
+private fun Hints(carrying: Boolean) {
+    val ids = if (carrying) {
+        listOf(R.string.hint_carry_move, R.string.hint_carry_drop, R.string.hint_groups)
     } else {
         listOf(R.string.hint_ok, R.string.hint_long_ok, R.string.hint_groups)
     }

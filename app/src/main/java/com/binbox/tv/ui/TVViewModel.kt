@@ -70,8 +70,10 @@ class TVViewModel(app: Application) : AndroidViewModel(app) {
     /** True while a channel row (not a group, header action or anything else) holds focus. */
     val listHasFocus = MutableStateFlow(false)
 
-    /** Manual ordering of favourites: "Порядок" in the header starts it; OK picks a row up / drops it; up/down move it. */
-    val reorderMode = MutableStateFlow(false)
+    /** Long-press menu on a favourite: reorder or remove. */
+    val menuChannel = MutableStateFlow<Channel?>(null)
+
+    /** The favourite being moved with up/down; OK drops it where it is. */
     val carriedId = MutableStateFlow<String?>(null)
 
     val settings: StateFlow<Settings> =
@@ -255,7 +257,36 @@ class TVViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectGroup(key: String) {
         selectedGroup.value = key
-        if (key != Groups.FAVORITES) exitReorderMode()
+        if (key != Groups.FAVORITES) {
+            menuChannel.value = null
+            carriedId.value = null
+        }
+    }
+
+    /** Long-press on a row: favourites get the menu, everything else is simply added to favourites. */
+    fun onRowLongPress(channel: Channel) {
+        if (channel.favorite) menuChannel.value = channel else toggleFavorite(channel)
+    }
+
+    fun dismissMenu() {
+        menuChannel.value = null
+    }
+
+    fun startMoving(channel: Channel) {
+        menuChannel.value = null
+        carriedId.value = channel.id
+    }
+
+    fun dropCarried() {
+        carriedId.value = null
+    }
+
+    fun removeFromFavorites(channel: Channel) {
+        menuChannel.value = null
+        viewModelScope.launch {
+            db.channelDao().removeFavorite(channel.id)
+            snackbar.value = R.string.favorites_removed
+        }
     }
 
     fun toggleFavorite(channel: Channel) {
@@ -268,21 +299,6 @@ class TVViewModel(app: Application) : AndroidViewModel(app) {
                 snackbar.value = R.string.favorites_added
             }
         }
-    }
-
-    fun toggleReorderMode() {
-        if (selectedGroup.value != Groups.FAVORITES) return
-        reorderMode.value = !reorderMode.value
-        carriedId.value = null
-    }
-
-    fun exitReorderMode() {
-        reorderMode.value = false
-        carriedId.value = null
-    }
-
-    fun pickOrDrop() {
-        carriedId.value = if (carriedId.value == null) focused.value?.id else null
     }
 
     /** Swaps the carried favourite with its neighbour; order values are normalised first so legacy rows never tie. */
@@ -328,6 +344,8 @@ class TVViewModel(app: Application) : AndroidViewModel(app) {
         screen.value = Screen.Channels
         playback.setMuted(true)
         pendingRowFocus = focused.value?.id
+        menuChannel.value = null
+        carriedId.value = null
     }
 
     /** Row the list should focus when it composes; null means "the first row". */

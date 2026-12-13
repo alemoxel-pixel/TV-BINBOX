@@ -27,6 +27,10 @@ class BackupRepository(
     val file: File
         get() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "TV-BINBOX/backup.json")
 
+    /** Needs no permission; used when Download is not writable (e.g. the permission was granted after the app started). */
+    private val fallback: File?
+        get() = context.getExternalFilesDir(null)?.let { File(it, "backup.json") }
+
     suspend fun export(): File = withContext(Dispatchers.IO) {
         val s = settingsRepo.current()
         val favorites = db.channelDao().favoriteOrders().sortedBy { it.favOrder }
@@ -57,14 +61,26 @@ class BackupRepository(
                     favorites.forEach { put(JSONObject().put("id", it.id).put("order", it.favOrder)) }
                 },
             )
-        file.parentFile?.mkdirs()
-        file.writeText(root.toString(2))
-        file
+        val json = root.toString(2)
+        try {
+            file.parentFile?.mkdirs()
+            file.writeText(json)
+            file
+        } catch (e: IOException) {
+            val target = fallback ?: throw e
+            target.parentFile?.mkdirs()
+            target.writeText(json)
+            target
+        }
     }
 
     suspend fun import(): Imported = withContext(Dispatchers.IO) {
-        if (!file.exists()) throw MissingFile(file.absolutePath)
-        val root = JSONObject(file.readText())
+        val source = when {
+            file.exists() -> file
+            fallback?.exists() == true -> fallback
+            else -> throw MissingFile(file.absolutePath)
+        }
+        val root = JSONObject(source.readText())
         val j = root.optJSONObject("settings") ?: throw IOException("settings missing")
         val s = Settings(
             sourceType = parse(j.optString("source_type"), SourceType.M3U),

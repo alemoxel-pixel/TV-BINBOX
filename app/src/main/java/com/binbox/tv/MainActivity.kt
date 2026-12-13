@@ -42,16 +42,31 @@ class MainActivity : ComponentActivity() {
     private var centerLongFired = false
     private val centerLongPress = Runnable {
         centerLongFired = true
-        vm.focused.value?.let { vm.toggleFavorite(it) }
+        vm.focused.value?.let { vm.onRowLongPress(it) }
     }
 
     /**
      * Keys on a channel row are handled here, because Compose only recognises long presses from touch:
      *   OK, short          open the channel
-     *   OK, held 500 ms    add / remove the favourite
-     *   in "Порядок" mode: OK picks the row up and drops it, up/down move the carried row.
+     *   OK, held 500 ms    add to favourites, or open the menu on a favourite (reorder / remove)
+     * While a favourite is being moved: up/down move it, OK or back drop it, other keys are swallowed.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (vm.screen.value == Screen.Channels && vm.carriedId.value != null) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        vm.moveCarried(if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) -1 else 1)
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK -> {
+                    if (event.action == KeyEvent.ACTION_UP) vm.dropCarried()
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> return true
+            }
+        }
         val onList = vm.screen.value == Screen.Channels && vm.listHasFocus.value
         if (onList) {
             when (event.keyCode) {
@@ -59,26 +74,16 @@ class MainActivity : ComponentActivity() {
                     if (event.action == KeyEvent.ACTION_DOWN) {
                         if (event.flags and KeyEvent.FLAG_LONG_PRESS != 0) {
                             handler.removeCallbacks(centerLongPress)
-                            if (!centerLongFired && !vm.reorderMode.value) centerLongPress.run()
+                            if (!centerLongFired) centerLongPress.run()
                         } else if (event.repeatCount == 0) {
                             centerLongFired = false
-                            if (!vm.reorderMode.value) handler.postDelayed(centerLongPress, 500)
+                            handler.postDelayed(centerLongPress, 500)
                         }
                     } else if (event.action == KeyEvent.ACTION_UP) {
                         handler.removeCallbacks(centerLongPress)
-                        if (!centerLongFired) {
-                            if (vm.reorderMode.value) vm.pickOrDrop() else vm.focused.value?.let { vm.open(it) }
-                        }
+                        if (!centerLongFired) vm.focused.value?.let { vm.open(it) }
                     }
                     return true
-                }
-                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    if (vm.reorderMode.value && vm.carriedId.value != null) {
-                        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                            vm.moveCarried(if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) -1 else 1)
-                        }
-                        return true
-                    }
                 }
             }
         }

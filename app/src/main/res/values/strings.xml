@@ -10,11 +10,10 @@
     <string name="hint_ok">OK — смотреть</string>
     <string name="hint_long_ok">удержание OK — избранное</string>
     <string name="hint_groups">влево — категории</string>
-    <string name="action_reorder">Порядок</string>
-    <string name="action_reorder_done">Готово</string>
-    <string name="hint_reorder_pick">OK — взять или поставить</string>
-    <string name="hint_reorder_move">вверх/вниз — переместить</string>
-    <string name="hint_reorder_back">назад — выйти из режима</string>
+    <string name="menu_reorder">Изменить порядок</string>
+    <string name="menu_remove_favorite">Убрать из избранного</string>
+    <string name="hint_carry_move">вверх/вниз — переместить</string>
+    <string name="hint_carry_drop">OK — поставить на место</string>
 
     <string name="favorites_added">Добавлено в избранное</string>
     <string name="favorites_removed">Удалено из избранного</string>
@@ -94,7 +93,7 @@
     <string name="backup_exported">Сохранено: %1$s</string>
     <string name="backup_imported">Импортировано: избранное %1$d, каналов %2$d</string>
     <string name="backup_missing">Файл не найден: %1$s</string>
-    <string name="backup_hint">Экспорт сохраняет настройки, источник каналов и избранное с порядком. Импорт заменяет их содержимым файла и заново загружает плейлист.</string>
+    <string name="backup_hint">Экспорт сохраняет настройки, источник каналов и избранное с порядком. Импорт заменяет их содержимым файла и заново загружает плейлист. Если папка Download недоступна, файл кладётся в Android/data/com.binbox.tv/files.</string>
 
     <string name="epg_none">Нет данных о программе</string>
     <string name="epg_next">Далее: %1$s</string>
