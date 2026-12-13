@@ -196,8 +196,8 @@ fun SettingsScreen(vm: TVViewModel) {
                 )
             }
             items(Section.entries) { s ->
-                SectionRow(label = stringResource(s.titleRes), icon = s.icon, selected = section == s) {
-                    section = s
+                // Focusing a section shows it at once (like the categories pane); OK just moves into the content.
+                SectionRow(label = stringResource(s.titleRes), icon = s.icon, selected = section == s, onFocus = { section = s }) {
                     contentFocus.requestFocus()
                 }
             }
@@ -380,7 +380,7 @@ fun SettingsScreen(vm: TVViewModel) {
 
 /** Same focus look as everywhere else: dark plate, white bold text, blue bar on the left. */
 @Composable
-private fun SectionRow(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+private fun SectionRow(label: String, icon: ImageVector, selected: Boolean, onFocus: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val background = when {
@@ -395,7 +395,10 @@ private fun SectionRow(label: String, icon: ImageVector, selected: Boolean, onCl
             .fillMaxWidth()
             .background(background)
             .focusAccent(focused)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocus()
+            }
             .combinedClickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 14.dp),
     ) {
